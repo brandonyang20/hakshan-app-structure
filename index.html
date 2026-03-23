@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HakShan — Web App & CRM Mindmap</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0e17;font-family:'IBM Plex Sans',sans-serif;padding:0;overflow-x:auto}
+#canvas{display:block;min-width:1400px}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<script>
+// ═══════════════════════════════════════════════════════════════
+// HAKSHAN WEB APP & CRM — CANVAS MINDMAP
+// All drawing done on HTML5 Canvas — nodes + lines in one pass.
+// No HTML/SVG split. Lines guaranteed to connect correctly.
+// ═══════════════════════════════════════════════════════════════
+
+const CV = document.getElementById('canvas');
+const ctx = CV.getContext('2d');
+
+// ── THEME ──
+const T = {
+  bg:      '#0a0e17',
+  surface: '#111827',
+  border:  '#2a3f60',
+  text:    '#dce8f5',
+  muted:   '#5a7599',
+  mono:    'IBM Plex Mono',
+  sans:    'IBM Plex Sans',
+
+  blue:    { fill:'rgba(59,130,246,0.12)',  stroke:'rgba(59,130,246,0.6)',  title:'#93c5fd', line:'#3b82f6' },
+  teal:    { fill:'rgba(20,184,166,0.1)',   stroke:'rgba(20,184,166,0.6)',  title:'#5eead4', line:'#14b8a6' },
+  purple:  { fill:'rgba(139,92,246,0.1)',   stroke:'rgba(139,92,246,0.6)',  title:'#c4b5fd', line:'#8b5cf6' },
+  amber:   { fill:'rgba(245,158,11,0.1)',   stroke:'rgba(245,158,11,0.6)',  title:'#fcd34d', line:'#f59e0b' },
+  green:   { fill:'rgba(34,197,94,0.1)',    stroke:'rgba(34,197,94,0.6)',   title:'#86efac', line:'#22c55e' },
+  coral:   { fill:'rgba(249,115,22,0.1)',   stroke:'rgba(249,115,22,0.6)',  title:'#fdba74', line:'#f97316' },
+  pink:    { fill:'rgba(236,72,153,0.1)',   stroke:'rgba(236,72,153,0.6)',  title:'#f9a8d4', line:'#ec4899' },
+  gray:    { fill:'rgba(30,42,62,0.8)',     stroke:'rgba(42,63,96,0.8)',    title:'#dce8f5', line:'#3a5070' },
+  red:     { fill:'rgba(239,68,68,0.1)',    stroke:'rgba(239,68,68,0.6)',   title:'#fca5a5', line:'#ef4444' },
+};
+
+// ── NODE DEFINITIONS ──
+// Each node: { id, x, y, w, h, theme, label, sub, bullets }
+// x,y = top-left corner
+
+const NODES = [
+
+  // ══ ROOT ══
+  { id:'root', x:580, y:30, w:280, h:60, theme:'amber',
+    label:'HakShan Web App + CRM',
+    sub:'hakshan.com.my · Mar 2026' },
+
+  // ══ ROW 1: ENTRY POINTS ══
+  { id:'e1', x:60, y:160, w:240, h:160, theme:'blue',
+    label:'Web App', sub:'hakshan.com.my · PWA · 0% commission',
+    bullets:['Next.js on Vercel','Phone OTP login','Delivery + Pickup','Owns all customer data'] },
+  { id:'e2', x:340, y:160, w:220, h:160, theme:'gray',
+    label:'Walk-in Counter', sub:'FeedMe POS · syncs nightly',
+    bullets:['Staff keys phone no.','Points earned at counter','Orders pulled via n8n','Syncs to Supabase CRM'] },
+  { id:'e3', x:600, y:160, w:240, h:160, theme:'red',
+    label:'GrabFood / Foodpanda', sub:'25–30% commission — migrate away',
+    bullets:['Still needed for discovery','Customer data NOT shared','Drive repeat to own app','Packaging: "order direct"'] },
+  { id:'e4', x:880, y:160, w:240, h:160, theme:'teal',
+    label:'FeedMe POS', sub:'Shared data source',
+    bullets:['API pull nightly 11pm','Dishes sold × BOM = usage','Inventory + CRM dual branch','Menu + price sync'] },
+
+  // ══ ROW 2: WEB APP SCREENS ══
+  { id:'s1', x:40, y:400, w:190, h:170, theme:'blue',
+    label:'Outlet Selection', sub:'GPS auto-detect',
+    bullets:['Nearest outlet first','🟢 Open  🟡 Busy  🔴 Closed','Distance + wait time shown','Manual override available'] },
+  { id:'s2', x:250, y:400, w:190, h:170, theme:'blue',
+    label:'Menu + Cart', sub:'Per outlet availability',
+    bullets:['Pork·Chicken·Seafood·Dessert','Item customisation + notes','Out-of-stock greyed out','Sticky cart bar'] },
+  { id:'s3', x:460, y:400, w:200, h:170, theme:'blue',
+    label:'Checkout', sub:'Delivery or Pickup',
+    bullets:['Google Maps address','GrabExpress fee quote','Promo code + points redeem','Fiuu payment — FPX/DuitNow/Card'] },
+  { id:'s4', x:680, y:400, w:190, h:170, theme:'blue',
+    label:'Order Tracking', sub:'Real-time status',
+    bullets:['Confirmed→Prep→Ready→Otw→Done','Live rider map (GrabExpress)','WhatsApp at each stage','Contact rider link'] },
+  { id:'s5', x:890, y:400, w:190, h:170, theme:'blue',
+    label:'Account + Loyalty', sub:'Points + tier',
+    bullets:['Phone OTP login','Points balance + history','All orders (web + walk-in)','Regular→Silver→Gold→VIP'] },
+
+  // ══ ROW 3: ORDER FLOW ══
+  { id:'f1', x:60, y:650, w:260, h:180, theme:'amber',
+    label:'Step 1 — Customer Orders', sub:'Triggered at checkout',
+    bullets:['Select outlet (GPS)','Add items + customise','Enter delivery address','GrabExpress quote returned','Apply promo / redeem points','Pay via Fiuu (FPX/DuitNow/Card)','Fiuu webhook fires on success'] },
+  { id:'f2', x:360, y:650, w:280, h:180, theme:'amber',
+    label:'Step 2 — n8n Orchestrates', sub:'Triggered by Fiuu webhook',
+    bullets:['Write order to Supabase','Update customer points','Push to FeedMe POS → KDS','Dispatch GrabExpress rider','WA to customer: confirmed + ETA','WA to outlet manager: new order','Retry 3x on any failure'] },
+  { id:'f3', x:680, y:650, w:260, h:180, theme:'amber',
+    label:'Step 3 — Delivery', sub:'GrabExpress webhooks',
+    bullets:['Rider assigned → WA tracking link','Preparing → status updates','Ready → rider picks up','On the way → WA customer','Delivered → WA confirmation','30min later: rate + points summary'] },
+
+  // ══ ROW 4: APIS ══
+  { id:'a1', x:40, y:910, w:210, h:180, theme:'green',
+    label:'GrabExpress API', sub:'On-demand rider',
+    bullets:['Real-time delivery quote','Dispatch after payment','Webhooks: assigned/pickup/delivered','Rider tracking link','RM5–12 per delivery (passed to customer)','Apply: developer.grab.com'] },
+  { id:'a2', x:270, y:910, w:220, h:180, theme:'green',
+    label:'Fiuu Payment', sub:'Formerly Razer Merchant Services',
+    bullets:['FPX · DuitNow OBW (no OTP)','DuitNow QR · Card · TnG · GrabPay','First gateway for DuitNow OBW','Used by Foodpanda Malaysia','Webhook → n8n on payment confirm','Settlement: weekly Thursday T+2'] },
+  { id:'a3', x:510, y:910, w:210, h:180, theme:'green',
+    label:'FeedMe POS API', sub:'Order injection + sync',
+    bullets:['Push online orders to KDS','Pull menu + prices per outlet','Member API: create/read/update','Daily sales data pull','Item availability (86\'d items)','Confirm API access with FeedMe'] },
+  { id:'a4', x:740, y:910, w:210, h:180, theme:'green',
+    label:'Other APIs', sub:'Supporting services',
+    bullets:['Google Maps: outlet map + autocomplete','WhatsApp Business: OTP + notifications','Pandago: backup delivery','Supabase Realtime: live order status','Vercel: web app hosting + CDN'] },
+
+  // ══ ROW 5: SUPABASE CRM ══
+  { id:'db1', x:40, y:1170, w:240, h:180, theme:'purple',
+    label:'customers table', sub:'Primary CRM record',
+    bullets:['phone (primary key + FeedMe link)','name · email · feedme_member_id','points_balance · tier · total_spent','favourite_outlet · last_order_date','acquisition_channel · referral_code','marketing_opt_in · created_at'] },
+  { id:'db2', x:300, y:1170, w:240, h:180, theme:'purple',
+    label:'orders table', sub:'All channels in one table',
+    bullets:['customer_id · outlet_id · channel','channel: web_app/counter/grab','items (jsonb) · subtotal · total','payment_ref · feedme_order_ref','grab_delivery_ref · status','created_at · delivered_at'] },
+  { id:'db3', x:560, y:1170, w:240, h:180, theme:'purple',
+    label:'Supporting tables', sub:'Full schema',
+    bullets:['outlets: lat/lng · hours · status','menu_items: price · availability','outlet_menu: per-outlet items','promotions: codes · rules · validity','customer_events: points · referrals','delivery_requests: rider · ETA · status'] },
+
+  // ══ ROW 5b: FEEDME SYNC ══
+  { id:'sy1', x:830, y:1170, w:260, h:180, theme:'teal',
+    label:'FeedMe → Supabase', sub:'Nightly 11pm pull (dual branch)',
+    bullets:['Branch A: dish qty → inventory variance','Branch B: customer + order → CRM upsert','Menu sync: prices + availability update','Points reconcile: walk-in balance synced','One API call serves both systems'] },
+  { id:'sy2', x:1110, y:1170, w:260, h:180, theme:'teal',
+    label:'Supabase → FeedMe', sub:'Real-time push',
+    bullets:['Online order → FeedMe order injection','New web customer → create FeedMe member','Points redeemed online → deduct in FeedMe','Points earned online → add to FeedMe','Staff at counter sees full online history'] },
+
+  // ══ ROW 6: N8N WORKFLOWS ══
+  { id:'w1', x:40, y:1430, w:200, h:170, theme:'amber',
+    label:'WF-01 Order Processing', sub:'Triggered: Fiuu webhook',
+    bullets:['Verify payment amount','Write order to Supabase','Update customer points','Push to FeedMe POS','Dispatch GrabExpress','WA customer + manager'] },
+  { id:'w2', x:260, y:1430, w:200, h:170, theme:'amber',
+    label:'WF-02 Delivery Updates', sub:'Triggered: GrabExpress webhook',
+    bullets:['Rider assigned → tracking WA','Picked up → "on the way" WA','Delivered → confirmation WA','30min post: rate + points WA','Failed → alert manager'] },
+  { id:'w3', x:480, y:1430, w:200, h:170, theme:'amber',
+    label:'WF-03 Nightly Sync', sub:'Scheduled: 11pm daily',
+    bullets:['Pull FeedMe all outlets','Branch A: inventory sheets','Branch B: CRM upsert','Menu prices update','Points reconcile'] },
+  { id:'w4', x:700, y:1430, w:200, h:170, theme:'amber',
+    label:'WF-04 Outlet Control', sub:'Triggered: WA command',
+    bullets:['OUTLET USJ OPEN/CLOSE/BUSY 30','Update Supabase outlets table','Web app reflects in seconds','OOS [outlet] [item] command','Marks item unavailable'] },
+  { id:'w5', x:920, y:1430, w:200, h:170, theme:'amber',
+    label:'WF-05 Failed Orders', sub:'Triggered: any step fails',
+    bullets:['Retry 3x with 30s delay','FeedMe fail → WA manager manually','GrabExpress fail → try Pandago','Both fail → refund delivery fee','Log all failures in Supabase'] },
+  { id:'w6', x:1140, y:1430, w:200, h:170, theme:'amber',
+    label:'WF-06 Daily Report', sub:'Scheduled: 10pm nightly',
+    bullets:['Pull today orders per outlet','Total orders · revenue · avg value','Channel split: web/counter/Grab','WA to owner (all outlets)','WA to each manager (own outlet)'] },
+
+  // ══ ROW 7: CRM MARKETING ══
+  { id:'m1', x:60, y:1680, w:260, h:170, theme:'pink',
+    label:'Retention Campaigns', sub:'n8n + WhatsApp',
+    bullets:['30-day lapsed: "RM5 off — we miss you"','60-day lapsed: "free delivery comeback"','VIP 14-day quiet: special offer','Reorder nudge: 7 days after last order'] },
+  { id:'m2', x:350, y:1680, w:260, h:170, theme:'pink',
+    label:'Lifecycle Campaigns', sub:'Event-triggered',
+    bullets:['Welcome: first order → loyalty intro','Birthday month: free dessert','Tier upgrade: perks explained','Points milestone: 500pts → redeem now','1-year anniversary: special voucher'] },
+  { id:'m3', x:640, y:1680, w:260, h:170, theme:'pink',
+    label:'Targeted Promotions', sub:'Segmented sends',
+    bullets:['New item → customers who ordered similar','Outlet-specific: regular customers only','High-value: spent >RM500 lifetime','Grab migration: 2x points this week','Festive: CNY · Raya · Deepavali'] },
+
+  // ══ ROW 7b: ADMIN PANEL ══
+  { id:'ad1', x:940, y:1680, w:200, h:170, theme:'coral',
+    label:'Menu Management', sub:'Admin panel',
+    bullets:['Add/edit/delete items','Upload photos','Set prices per item','Toggle availability per outlet','Sync from FeedMe button'] },
+  { id:'ad2', x:1160, y:1680, w:200, h:170, theme:'coral',
+    label:'Outlet + Order + CRM', sub:'Admin panel',
+    bullets:['Toggle outlet open/closed/busy','Live order feed per outlet','Manual refund handling','Customer search + profile','Points manual adjustment'] },
+
+  // ══ ROW 8: TECH STACK ══
+  { id:'t1', x:60, y:1930, w:260, h:130, theme:'gray',
+    label:'Frontend', sub:'Customer-facing',
+    bullets:['Next.js 14 · Vercel hosting · Free tier','Tailwind CSS · Google Maps API','Supabase Realtime (live order status)','PWA — installable on mobile'] },
+  { id:'t2', x:350, y:1930, w:260, h:130, theme:'gray',
+    label:'Backend', sub:'Database + automation',
+    bullets:['Supabase (PostgreSQL + Auth + Storage)','Supabase Edge Functions','n8n Cloud: brandonyang.app.n8n.cloud','WhatsApp Business API (existing)'] },
+  { id:'t3', x:640, y:1930, w:260, h:130, theme:'gray',
+    label:'Monthly Cost', sub:'vs Grab commission',
+    bullets:['Vercel: Free → RM45/mo if needed','Supabase: Free → RM115/mo (Pro)','n8n: existing subscription','Fiuu + GrabExpress: per transaction only','Total fixed: ~RM160-200/mo'] },
+];
+
+// ── CONNECTIONS ──
+// [fromId, toId, color]
+const LINKS = [
+  // root → entry points
+  ['root','e1','#3b82f6'],
+  ['root','e2','#3a5070'],
+  ['root','e3','#ef4444'],
+  ['root','e4','#14b8a6'],
+
+  // entry → screens
+  ['e1','s1','#3b82f6'],
+  ['e1','s2','#3b82f6'],
+  ['e1','s3','#3b82f6'],
+  ['e1','s4','#3b82f6'],
+  ['e1','s5','#3b82f6'],
+
+  // screens → order flow
+  ['s3','f1','#f59e0b'],
+  ['f1','f2','#f59e0b'],
+  ['f2','f3','#f59e0b'],
+
+  // checkout → APIs
+  ['s3','a1','#22c55e'],
+  ['s3','a2','#22c55e'],
+  ['s3','a3','#22c55e'],
+  ['s3','a4','#22c55e'],
+
+  // APIs → DB
+  ['a2','db1','#8b5cf6'],
+  ['a2','db2','#8b5cf6'],
+  ['a3','db3','#8b5cf6'],
+
+  // FeedMe → sync
+  ['e4','sy1','#14b8a6'],
+  ['e4','sy2','#14b8a6'],
+
+  // sync → DB
+  ['sy1','db1','#8b5cf6'],
+  ['sy1','db2','#8b5cf6'],
+  ['sy2','db1','#8b5cf6'],
+
+  // DB → workflows
+  ['db1','w1','#f59e0b'],
+  ['db2','w2','#f59e0b'],
+  ['db1','w3','#f59e0b'],
+  ['db1','w4','#f59e0b'],
+  ['db2','w5','#f59e0b'],
+  ['db2','w6','#f59e0b'],
+
+  // DB → marketing
+  ['db1','m1','#ec4899'],
+  ['db1','m2','#ec4899'],
+  ['db1','m3','#ec4899'],
+
+  // DB → admin
+  ['db2','ad1','#f97316'],
+  ['db1','ad2','#f97316'],
+
+  // workflows → tech stack
+  ['w1','t1','#3a5070'],
+  ['w3','t2','#3a5070'],
+  ['w6','t3','#3a5070'],
+];
+
+// ── LAYOUT ──
+const PW = 1440;  // page width
+const PH = 2160;  // page height (will expand if needed)
+
+// ── DRAW FUNCTIONS ──
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawNode(n) {
+  const th = T[n.theme];
+  const r  = 10;
+  const dpr = window.devicePixelRatio || 1;
+
+  // shadow
+  ctx.shadowColor = 'rgba(0,0,0,0.4)';
+  ctx.shadowBlur  = 12;
+  ctx.shadowOffsetY = 4;
+
+  // fill
+  roundRect(n.x, n.y, n.w, n.h, r);
+  ctx.fillStyle = th.fill;
+  ctx.fill();
+
+  // stroke
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  roundRect(n.x, n.y, n.w, n.h, r);
+  ctx.strokeStyle = th.stroke;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // title
+  ctx.font = `500 13px '${T.sans}'`;
+  ctx.fillStyle = th.title;
+  ctx.textAlign = 'left';
+  ctx.fillText(n.label, n.x + 12, n.y + 22);
+
+  // sub
+  if (n.sub) {
+    ctx.font = `400 10px '${T.mono}'`;
+    ctx.fillStyle = T.muted;
+    ctx.fillText(n.sub, n.x + 12, n.y + 37);
+  }
+
+  // divider
+  ctx.beginPath();
+  ctx.moveTo(n.x + 12, n.y + 46);
+  ctx.lineTo(n.x + n.w - 12, n.y + 46);
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // bullets
+  if (n.bullets) {
+    ctx.font = `400 10px '${T.sans}'`;
+    ctx.fillStyle = '#8ba3c0';
+    n.bullets.forEach((b, i) => {
+      const ty = n.y + 62 + i * 18;
+      if (ty + 14 > n.y + n.h) return;
+      // arrow
+      ctx.fillStyle = '#3a5070';
+      ctx.fillText('›', n.x + 12, ty);
+      // text
+      ctx.fillStyle = '#8ba3c0';
+      // truncate if too long
+      let txt = b;
+      ctx.font = `400 10px '${T.sans}'`;
+      while (ctx.measureText(txt).width > n.w - 36 && txt.length > 4) {
+        txt = txt.slice(0, -1);
+      }
+      if (txt !== b) txt += '…';
+      ctx.fillText(txt, n.x + 22, ty);
+    });
+  }
+}
+
+function nodeCentre(id) {
+  const n = NODES.find(n => n.id === id);
+  if (!n) return null;
+  return { x: n.x + n.w / 2, y: n.y + n.h / 2, n };
+}
+
+function nodeEdge(id, toX, toY) {
+  const n = NODES.find(n => n.id === id);
+  if (!n) return null;
+  const cx = n.x + n.w / 2;
+  const cy = n.y + n.h / 2;
+  const dx = toX - cx;
+  const dy = toY - cy;
+
+  // which edge?
+  const hw = n.w / 2, hh = n.h / 2;
+  if (Math.abs(dx) * hh > Math.abs(dy) * hw) {
+    // left or right
+    const ex = cx + (dx > 0 ? hw : -hw);
+    const ey = cy + dy * (hw / Math.abs(dx));
+    return { x: ex, y: ey };
+  } else {
+    // top or bottom
+    const ey = cy + (dy > 0 ? hh : -hh);
+    const ex = cx + dx * (hh / Math.abs(dy));
+    return { x: ex, y: ey };
+  }
+}
+
+function drawLink(fromId, toId, color) {
+  const fc = nodeCentre(fromId);
+  const tc = nodeCentre(toId);
+  if (!fc || !tc) return;
+
+  const fe = nodeEdge(fromId, tc.x, tc.y);
+  const te = nodeEdge(toId, fc.x, fc.y);
+  if (!fe || !te) return;
+
+  ctx.beginPath();
+  ctx.moveTo(fe.x, fe.y);
+
+  // cubic bezier — smooth curve
+  const mx = (fe.x + te.x) / 2;
+  const my = (fe.y + te.y) / 2;
+  const dx = te.x - fe.x;
+  const dy = te.y - fe.y;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  const bend = Math.min(dist * 0.4, 80);
+
+  // control points follow the exit direction
+  const cp1x = fe.x + (dx > 0 ? bend : (dy !== 0 ? 0 : -bend));
+  const cp1y = fe.y + (dy > 0 ? bend : (dx !== 0 ? 0 : -bend));
+  const cp2x = te.x - (dx > 0 ? bend : (dy !== 0 ? 0 : -bend));
+  const cp2y = te.y - (dy > 0 ? bend : (dx !== 0 ? 0 : -bend));
+
+  ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, te.x, te.y);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.globalAlpha = 0.6;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // arrowhead at target
+  const angle = Math.atan2(te.y - cp2y, te.x - cp2x);
+  const al = 8, aw = 4;
+  ctx.beginPath();
+  ctx.moveTo(te.x, te.y);
+  ctx.lineTo(te.x - al * Math.cos(angle - aw), te.y - al * Math.sin(angle - aw));
+  ctx.lineTo(te.x - al * Math.cos(angle + aw), te.y - al * Math.sin(angle + aw));
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.8;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+// ── SECTION LABELS ──
+const SECTIONS = [
+  { y:130, label:'01 — Customer Entry Points' },
+  { y:370, label:'02 — Web App Screens' },
+  { y:620, label:'03 — Order Flow' },
+  { y:880, label:'04 — Third-Party APIs' },
+  { y:1140, label:'05 — Supabase CRM Database + FeedMe Sync' },
+  { y:1400, label:'06 — n8n Automation Workflows' },
+  { y:1650, label:'07 — CRM Marketing + Admin Panel' },
+  { y:1900, label:'08 — Tech Stack' },
+];
+
+function drawSection(s) {
+  ctx.font = `500 10px '${T.mono}'`;
+  ctx.fillStyle = T.muted;
+  ctx.textAlign = 'left';
+  ctx.letterSpacing = '2px';
+  ctx.fillText(s.label.toUpperCase(), 40, s.y);
+  // line
+  ctx.beginPath();
+  ctx.moveTo(40 + ctx.measureText(s.label.toUpperCase()).width + 12, s.y - 4);
+  ctx.lineTo(PW - 40, s.y - 4);
+  ctx.strokeStyle = 'rgba(42,63,96,0.5)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+// ── LEGEND ──
+function drawLegend() {
+  const items = [
+    { color: T.blue.stroke,   label: 'Customer-facing' },
+    { color: T.amber.stroke,  label: 'n8n / Order flow' },
+    { color: T.purple.stroke, label: 'Supabase CRM' },
+    { color: T.teal.stroke,   label: 'FeedMe Sync' },
+    { color: T.green.stroke,  label: 'Third-party APIs' },
+    { color: T.pink.stroke,   label: 'CRM Marketing' },
+    { color: T.coral.stroke,  label: 'Admin' },
+    { color: T.gray.stroke,   label: 'Tech Stack' },
+  ];
+  let lx = 900;
+  const ly = 48;
+  ctx.font = `400 10px '${T.sans}'`;
+  items.forEach(item => {
+    ctx.beginPath();
+    ctx.arc(lx, ly, 5, 0, Math.PI*2);
+    ctx.fillStyle = item.color;
+    ctx.fill();
+    ctx.fillStyle = T.muted;
+    ctx.textAlign = 'left';
+    ctx.fillText(item.label, lx + 9, ly + 4);
+    lx += ctx.measureText(item.label).width + 28;
+  });
+}
+
+// ── HEADER ──
+function drawHeader() {
+  // title
+  ctx.font = `600 22px '${T.sans}'`;
+  ctx.fillStyle = T.text;
+  ctx.textAlign = 'left';
+  ctx.fillText('HakShan — Web App & CRM Architecture', 40, 38);
+  // sub
+  ctx.font = `400 10px '${T.mono}'`;
+  ctx.fillStyle = T.muted;
+  ctx.fillText('CUSTOMER WEB APP · CRM · SUPABASE · n8n · FEEDME POS SYNC · DELIVERY · LOYALTY · MAR 2026', 40, 58);
+}
+
+// ── FOOTER ──
+function drawFooter(totalH) {
+  ctx.font = `400 9px '${T.mono}'`;
+  ctx.fillStyle = 'rgba(90,117,153,0.4)';
+  ctx.textAlign = 'center';
+  ctx.fillText('HAKSHAN WEB APP & CRM ARCHITECTURE · MAR 2026 · WEJUMP DIGITAL', PW / 2, totalH - 20);
+}
+
+// ── MAIN RENDER ──
+function render() {
+  // Compute canvas height
+  let maxY = 0;
+  NODES.forEach(n => { if (n.y + n.h > maxY) maxY = n.y + n.h; });
+  const totalH = maxY + 80;
+
+  const dpr = window.devicePixelRatio || 1;
+  CV.width  = PW  * dpr;
+  CV.height = totalH * dpr;
+  CV.style.width  = PW  + 'px';
+  CV.style.height = totalH + 'px';
+  ctx.scale(dpr, dpr);
+
+  // background
+  ctx.fillStyle = T.bg;
+  ctx.fillRect(0, 0, PW, totalH);
+
+  drawHeader();
+  drawLegend();
+  SECTIONS.forEach(drawSection);
+
+  // draw links first (behind nodes)
+  LINKS.forEach(([a,b,c]) => drawLink(a,b,c));
+
+  // draw nodes on top
+  NODES.forEach(drawNode);
+
+  drawFooter(totalH);
+}
+
+window.addEventListener('load', render);
+window.addEventListener('resize', render);
+</script>
+</body>
+</html>
